@@ -6,22 +6,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 # Development (runs frontend + backend in parallel)
-npm run dev
+bun dev
 
 # Run only frontend (Vite/TanStack Start)
-npm run dev:frontend
+bun dev:frontend
 
 # Run only backend (Convex)
-npm run dev:backend
+bun dev:backend
 
 # Build for production
-npm run build
+bun run build
 
 # Lint (TypeScript + ESLint)
-npm run lint
+bun run lint
 
 # Format code
-npm run format
+bun run format
 ```
 
 ## Architecture

@@ -69,6 +69,7 @@ function AuthenticatedHome() {
     <div className="py-6">
       <nav className="space-y-1">
         <NavLink to="/log" label="Log" description="Track your daily behaviors" />
+        <NavLink to="/progress" label="Progress" description="Visualize your improvement" />
         <NavLink to="/behaviors" label="Behaviors" description="Manage what you track" />
       </nav>
     </div>

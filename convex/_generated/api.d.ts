@@ -8,6 +8,10 @@
  * @module
  */
 
+import type * as _utils_auth from "../_utils/auth.js";
+import type * as behaviorLogs from "../behaviorLogs.js";
+import type * as behaviorTargets from "../behaviorTargets.js";
+import type * as behaviors from "../behaviors.js";
 import type * as myFunctions from "../myFunctions.js";
 
 import type {
@@ -17,6 +21,10 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  "_utils/auth": typeof _utils_auth;
+  behaviorLogs: typeof behaviorLogs;
+  behaviorTargets: typeof behaviorTargets;
+  behaviors: typeof behaviors;
   myFunctions: typeof myFunctions;
 }>;
 

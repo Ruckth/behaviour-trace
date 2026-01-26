@@ -1,10 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router';
-import { Authenticated, Unauthenticated, useMutation } from 'convex/react';
+import { Authenticated, Unauthenticated } from 'convex/react';
 import { useAuth } from '@workos/authkit-tanstack-react-start/client';
 import { getAuth, getSignInUrl, getSignUpUrl } from '@workos/authkit-tanstack-react-start';
-import { convexQuery } from '@convex-dev/react-query';
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { api } from '../../convex/_generated/api';
 import type { User } from '@workos/authkit-tanstack-react-start';
 
 export const Route = createFileRoute('/')({
@@ -25,128 +22,73 @@ function Home() {
 
 function HomeContent({ user, signInUrl, signUpUrl }: { user: User | null; signInUrl: string; signUpUrl: string }) {
   return (
-    <>
-      <header className="sticky top-0 z-10 bg-background p-4 border-b-2 border-slate-200 dark:border-slate-800 flex flex-row justify-between items-center">
-        Convex + TanStack Start + WorkOS
-        {user && <UserMenu user={user} />}
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm border-b">
+        <div className="max-w-xl mx-auto px-4 h-14 flex items-center justify-between">
+          <span className="font-semibold text-lg">BehaviorTrace</span>
+          {user && <UserMenu user={user} />}
+        </div>
       </header>
-      <main className="p-8 flex flex-col gap-8">
-        <h1 className="text-4xl font-bold text-center">Convex + TanStack Start + WorkOS</h1>
+
+      <main className="max-w-xl mx-auto px-4">
         <Authenticated>
-          <Content />
+          <AuthenticatedHome />
         </Authenticated>
         <Unauthenticated>
           <SignInForm signInUrl={signInUrl} signUpUrl={signUpUrl} />
         </Unauthenticated>
       </main>
-    </>
+    </div>
   );
 }
 
 function SignInForm({ signInUrl, signUpUrl }: { signInUrl: string; signUpUrl: string }) {
   return (
-    <div className="flex flex-col gap-8 w-96 mx-auto">
-      <p>Log in to see the numbers</p>
-      <a href={signInUrl}>
-        <button className="bg-foreground text-background px-4 py-2 rounded-md">Sign in</button>
-      </a>
-      <a href={signUpUrl}>
-        <button className="bg-foreground text-background px-4 py-2 rounded-md">Sign up</button>
-      </a>
-    </div>
-  );
-}
+    <div className="py-20 flex flex-col items-center">
+      <h1 className="text-3xl font-bold mb-2">BehaviorTrace</h1>
+      <p className="text-muted mb-10">Track behaviors. See results.</p>
 
-function Content() {
-  const {
-    data: { viewer, numbers },
-  } = useSuspenseQuery(
-    convexQuery(api.myFunctions.listNumbers, {
-      count: 10,
-    }),
-  );
-  const addNumber = useMutation(api.myFunctions.addNumber);
-
-  return (
-    <div className="flex flex-col gap-8 max-w-lg mx-auto">
-      <p>Welcome {viewer}!</p>
-      <p>
-        Click the button below and open this page in another window - this data is persisted in the Convex cloud
-        database!
-      </p>
-      <p>
-        <button
-          className="bg-foreground text-background text-sm px-4 py-2 rounded-md"
-          onClick={() => {
-            void addNumber({ value: Math.floor(Math.random() * 10) });
-          }}
-        >
-          Add a random number
-        </button>
-      </p>
-      <p>Numbers: {numbers.length === 0 ? 'Click the button!' : numbers.join(', ')}</p>
-      <p>
-        Edit{' '}
-        <code className="text-sm font-bold font-mono bg-slate-200 dark:bg-slate-800 px-1 py-0.5 rounded-md">
-          convex/myFunctions.ts
-        </code>{' '}
-        to change your backend
-      </p>
-      <p>
-        Edit{' '}
-        <code className="text-sm font-bold font-mono bg-slate-200 dark:bg-slate-800 px-1 py-0.5 rounded-md">
-          src/routes/index.tsx
-        </code>{' '}
-        to change your frontend
-      </p>
-      <p>
-        See{' '}
-        <Link to="/authenticated" className="underline hover:no-underline">
-          /authenticated
-        </Link>{' '}
-        for an example of a page only available to authenticated users.
-      </p>
-      <div className="flex flex-col">
-        <p className="text-lg font-bold">Useful resources:</p>
-        <div className="flex gap-2">
-          <div className="flex flex-col gap-2 w-1/2">
-            <ResourceCard
-              title="Convex docs"
-              description="Read comprehensive documentation for all Convex features."
-              href="https://docs.convex.dev/home"
-            />
-            <ResourceCard
-              title="Stack articles"
-              description="Learn about best practices, use cases, and more from a growing collection of articles, videos, and walkthroughs."
-              href="https://stack.convex.dev"
-            />
-          </div>
-          <div className="flex flex-col gap-2 w-1/2">
-            <ResourceCard
-              title="Templates"
-              description="Browse our collection of templates to get started quickly."
-              href="https://www.convex.dev/templates"
-            />
-            <ResourceCard
-              title="Discord"
-              description="Join our developer community to ask questions, trade tips & tricks, and show off your projects."
-              href="https://www.convex.dev/community"
-            />
-          </div>
-        </div>
+      <div className="w-full max-w-xs space-y-3">
+        <a href={signInUrl} className="block">
+          <button className="w-full h-11 bg-foreground text-background rounded-full font-medium hover:opacity-90 transition-opacity">
+            Sign in
+          </button>
+        </a>
+        <a href={signUpUrl} className="block">
+          <button className="w-full h-11 border rounded-full font-medium hover:bg-foreground/5 transition-colors">
+            Create account
+          </button>
+        </a>
       </div>
     </div>
   );
 }
 
-function ResourceCard({ title, description, href }: { title: string; description: string; href: string }) {
+function AuthenticatedHome() {
   return (
-    <div className="flex flex-col gap-2 bg-slate-200 dark:bg-slate-800 p-4 rounded-md h-28 overflow-auto">
-      <a href={href} className="text-sm underline hover:no-underline">
-        {title}
-      </a>
-      <p className="text-xs">{description}</p>
+    <div className="py-6">
+      <nav className="space-y-1">
+        <NavLink to="/log" label="Log" description="Track your daily behaviors" />
+        <NavLink to="/behaviors" label="Behaviors" description="Manage what you track" />
+      </nav>
     </div>
+  );
+}
+
+function NavLink({ to, label, description }: { to: string; label: string; description: string }) {
+  return (
+    <Link
+      to={to}
+      className="flex items-center justify-between p-4 -mx-4 hover:bg-foreground/5 transition-colors rounded-lg"
+    >
+      <div>
+        <div className="font-medium">{label}</div>
+        <div className="text-sm text-muted">{description}</div>
+      </div>
+      <svg className="w-5 h-5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5l7 7-7 7" />
+      </svg>
+    </Link>
   );
 }
 
@@ -154,9 +96,12 @@ function UserMenu({ user }: { user: User }) {
   const { signOut } = useAuth();
 
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-sm">{user.email}</span>
-      <button onClick={() => signOut()} className="bg-red-500 text-white px-3 py-1 rounded-md text-sm hover:bg-red-600">
+    <div className="flex items-center gap-3">
+      <span className="text-sm text-muted hidden sm:block">{user.email}</span>
+      <button
+        onClick={() => signOut()}
+        className="text-sm text-muted hover:text-foreground transition-colors"
+      >
         Sign out
       </button>
     </div>

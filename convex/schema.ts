@@ -2,11 +2,6 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
-  // Starter template table (used by myFunctions.ts demo)
-  numbers: defineTable({
-    value: v.number(),
-  }),
-
   users: defineTable({
     workosUserId: v.string(),
     email: v.optional(v.string()),

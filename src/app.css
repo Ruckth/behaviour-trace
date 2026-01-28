@@ -86,6 +86,11 @@
     --muted: #71767b;
     --border: #2f3336;
     --accent: #e7e9ea;
+    --chart-1: oklch(0.7 0.25 250);
+    --chart-2: oklch(0.75 0.2 160);
+    --chart-3: oklch(0.8 0.2 70);
+    --chart-4: oklch(0.7 0.25 300);
+    --chart-5: oklch(0.75 0.25 20);
   }
 }
 

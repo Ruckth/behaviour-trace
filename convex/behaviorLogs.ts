@@ -171,6 +171,13 @@ export const remove = mutation({
   },
 });
 
+// Helper to check if a week is in range
+function isWeekInRange(weekKey: string, from: string, to?: string): boolean {
+  if (weekKey < from) return false;
+  if (to && weekKey >= to) return false;
+  return true;
+}
+
 // Get aggregated stats for charts
 export const getStats = query({
   args: {
@@ -196,8 +203,14 @@ export const getStats = query({
       .withIndex("by_userId", (q) => q.eq("userId", user._id))
       .collect();
 
+    // Get all targets for user
+    const allTargets = await ctx.db
+      .query("behaviorTargets")
+      .withIndex("by_userId_behaviorId", (q) => q.eq("userId", user._id))
+      .collect();
+
     // Generate period keys
-    const periodKeys: string[] = [];
+    const periodKeys: Array<string> = [];
     const today = new Date();
 
     if (args.period === "day") {
@@ -217,6 +230,34 @@ export const getStats = query({
         const date = new Date(today);
         date.setMonth(date.getMonth() - i);
         periodKeys.push(date.toISOString().substring(0, 7));
+      }
+    }
+
+    // Get current week key for finding active targets
+    const currentWeekKey = getWeekKeyFromDateKey(today.toISOString().split("T")[0]);
+
+    // Helper to find active target for a behavior (using current week)
+    const getActiveTarget = (behaviorId: string) => {
+      const behaviorTargets = allTargets.filter((t) => t.behaviorId === behaviorId);
+      // Find target that's effective for current week
+      const validTargets = behaviorTargets.filter((t) =>
+        isWeekInRange(currentWeekKey, t.effectiveFromWeekKey, t.effectiveToWeekKey ?? undefined)
+      );
+      if (validTargets.length === 0) return null;
+      return validTargets[validTargets.length - 1];
+    };
+
+    // Calculate target points per behavior based on period
+    // For month: ~4 weeks of targets, for week: 1 week, for day: 1/7 of week
+    const weeksMultiplier = args.period === "month" ? 4 : args.period === "week" ? count : count / 7;
+
+    const behaviorTargetPoints: Record<string, number> = {};
+    for (const behavior of behaviors) {
+      const target = getActiveTarget(behavior._id);
+      if (target) {
+        behaviorTargetPoints[behavior._id] = target.targetAmount * target.scorePerUnit * weeksMultiplier;
+      } else {
+        behaviorTargetPoints[behavior._id] = 0;
       }
     }
 
@@ -248,7 +289,214 @@ export const getStats = query({
         (sum, d) => sum + (typeof d[behavior._id] === "number" ? (d[behavior._id] as number) : 0),
         0,
       );
-      return { ...behavior, totalPoints: total };
+      return {
+        ...behavior,
+        totalPoints: total,
+        targetPoints: behaviorTargetPoints[behavior._id] ?? 0,
+      };
+    });
+
+    return {
+      behaviors: behaviorTotals.sort((a, b) => b.totalPoints - a.totalPoints),
+      data,
+    };
+  },
+});
+
+// Get aggregated stats for a date range
+export const getStatsForDateRange = query({
+  args: {
+    startDate: v.string(), // "YYYY-MM-DD" format
+    endDate: v.string(), // "YYYY-MM-DD" format
+  },
+  handler: async (ctx, args) => {
+    const user = await getUser(ctx);
+    if (!user) return { behaviors: [] };
+
+    // Get all behaviors
+    const behaviors = await ctx.db
+      .query("behaviors")
+      .withIndex("by_userId", (q) => q.eq("userId", user._id))
+      .collect();
+
+    // Get all logs for user within the date range
+    const allLogs = await ctx.db
+      .query("behaviorLogs")
+      .withIndex("by_userId", (q) => q.eq("userId", user._id))
+      .collect();
+
+    // Filter logs by date range
+    const logsInRange = allLogs.filter(
+      (log) => log.dateKey >= args.startDate && log.dateKey <= args.endDate
+    );
+
+    // Get all targets for user
+    const allTargets = await ctx.db
+      .query("behaviorTargets")
+      .withIndex("by_userId_behaviorId", (q) => q.eq("userId", user._id))
+      .collect();
+
+    // Calculate weeks in range for target calculation
+    const startWeek = getWeekKeyFromDateKey(args.startDate);
+    const endWeek = getWeekKeyFromDateKey(args.endDate);
+
+    // Count approximate weeks in range
+    const startMs = new Date(args.startDate).getTime();
+    const endMs = new Date(args.endDate).getTime();
+    const daysInRange = Math.ceil((endMs - startMs) / (24 * 60 * 60 * 1000)) + 1;
+    const weeksInRange = Math.max(1, daysInRange / 7);
+
+    // Helper to find active target for a behavior
+    const getActiveTarget = (behaviorId: string) => {
+      const behaviorTargets = allTargets.filter((t) => t.behaviorId === behaviorId);
+      // Find target effective for the start of the range
+      const validTargets = behaviorTargets.filter((t) =>
+        isWeekInRange(startWeek, t.effectiveFromWeekKey, t.effectiveToWeekKey ?? undefined)
+      );
+      if (validTargets.length === 0) return null;
+      return validTargets[validTargets.length - 1];
+    };
+
+    // Calculate totals per behavior
+    const behaviorTotals = behaviors.map((behavior) => {
+      const logsForBehavior = logsInRange.filter((log) => log.behaviorId === behavior._id);
+      const totalPoints = logsForBehavior.reduce((sum, log) => sum + log.score, 0);
+      const target = getActiveTarget(behavior._id);
+      // Scale target by weeks in range
+      const targetPoints = target ? Math.round(target.targetAmount * target.scorePerUnit * weeksInRange) : 0;
+
+      return {
+        ...behavior,
+        totalPoints,
+        targetPoints,
+      };
+    });
+
+    return {
+      behaviors: behaviorTotals.sort((a, b) => b.totalPoints - a.totalPoints),
+      startDate: args.startDate,
+      endDate: args.endDate,
+    };
+  },
+});
+
+// Get aggregated stats with week offset for comparison charts
+export const getStatsWithOffset = query({
+  args: {
+    period: v.union(v.literal("day"), v.literal("week"), v.literal("month")),
+    count: v.optional(v.number()),
+    weeksOffset: v.number(), // How many weeks back to shift the date range
+  },
+  handler: async (ctx, args) => {
+    const user = await getUser(ctx);
+    if (!user) return { behaviors: [], data: [] };
+
+    const count = args.count ?? (args.period === "day" ? 7 : args.period === "week" ? 4 : 6);
+
+    // Get all behaviors
+    const behaviors = await ctx.db
+      .query("behaviors")
+      .withIndex("by_userId", (q) => q.eq("userId", user._id))
+      .collect();
+
+    // Get all logs for user
+    const allLogs = await ctx.db
+      .query("behaviorLogs")
+      .withIndex("by_userId", (q) => q.eq("userId", user._id))
+      .collect();
+
+    // Get all targets for user
+    const allTargets = await ctx.db
+      .query("behaviorTargets")
+      .withIndex("by_userId_behaviorId", (q) => q.eq("userId", user._id))
+      .collect();
+
+    // Generate period keys - offset by weeksOffset weeks
+    const periodKeys: Array<string> = [];
+    const today = new Date();
+    // Shift the reference date back by weeksOffset weeks
+    const referenceDate = new Date(today);
+    referenceDate.setDate(referenceDate.getDate() - args.weeksOffset * 7);
+
+    if (args.period === "day") {
+      for (let i = count - 1; i >= 0; i--) {
+        const date = new Date(referenceDate);
+        date.setDate(date.getDate() - i);
+        periodKeys.push(date.toISOString().split("T")[0]);
+      }
+    } else if (args.period === "week") {
+      for (let i = count - 1; i >= 0; i--) {
+        const date = new Date(referenceDate);
+        date.setDate(date.getDate() - i * 7);
+        periodKeys.push(getWeekKeyFromDateKey(date.toISOString().split("T")[0]));
+      }
+    } else {
+      for (let i = count - 1; i >= 0; i--) {
+        const date = new Date(referenceDate);
+        date.setMonth(date.getMonth() - i);
+        periodKeys.push(date.toISOString().substring(0, 7));
+      }
+    }
+
+    // Get the week key for target lookup (from the reference date period)
+    const targetWeekKey = getWeekKeyFromDateKey(referenceDate.toISOString().split("T")[0]);
+
+    // Helper to find active target for a behavior at the reference week
+    const getActiveTarget = (behaviorId: string) => {
+      const behaviorTargets = allTargets.filter((t) => t.behaviorId === behaviorId);
+      const validTargets = behaviorTargets.filter((t) =>
+        isWeekInRange(targetWeekKey, t.effectiveFromWeekKey, t.effectiveToWeekKey ?? undefined)
+      );
+      if (validTargets.length === 0) return null;
+      return validTargets[validTargets.length - 1];
+    };
+
+    // Calculate target points per behavior based on period
+    const weeksMultiplier = args.period === "month" ? 4 : args.period === "week" ? count : count / 7;
+
+    const behaviorTargetPoints: Record<string, number> = {};
+    for (const behavior of behaviors) {
+      const target = getActiveTarget(behavior._id);
+      if (target) {
+        behaviorTargetPoints[behavior._id] = target.targetAmount * target.scorePerUnit * weeksMultiplier;
+      } else {
+        behaviorTargetPoints[behavior._id] = 0;
+      }
+    }
+
+    // Aggregate data by period and behavior
+    const data = periodKeys.map((periodKey) => {
+      const periodData: Record<string, number | string> = { period: periodKey };
+      let total = 0;
+
+      for (const behavior of behaviors) {
+        const logsForBehavior = allLogs.filter((log) => {
+          if (log.behaviorId !== behavior._id) return false;
+          if (args.period === "day") return log.dateKey === periodKey;
+          if (args.period === "week") return log.weekKey === periodKey;
+          return log.monthKey === periodKey;
+        });
+
+        const points = logsForBehavior.reduce((sum, log) => sum + log.score, 0);
+        periodData[behavior._id] = points;
+        total += points;
+      }
+
+      periodData.total = total;
+      return periodData;
+    });
+
+    // Calculate totals per behavior across all periods
+    const behaviorTotals = behaviors.map((behavior) => {
+      const total = data.reduce(
+        (sum, d) => sum + (typeof d[behavior._id] === "number" ? (d[behavior._id] as number) : 0),
+        0,
+      );
+      return {
+        ...behavior,
+        totalPoints: total,
+        targetPoints: behaviorTargetPoints[behavior._id] ?? 0,
+      };
     });
 
     return {

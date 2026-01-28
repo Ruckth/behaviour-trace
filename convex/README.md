@@ -3,87 +3,39 @@
 Write your Convex functions here.
 See https://docs.convex.dev/functions for more.
 
-A query function that takes two arguments looks like:
+# BehaviorTrace Convex Backend
 
-```ts
-// convex/myFunctions.ts
-import { query } from "./_generated/server";
-import { v } from "convex/values";
+This backend powers **BehaviorTrace**, a behavior tracking system that connects inputs (behaviors) to outputs (outcomes) with scoring and weekly targets.
 
-export const myQueryFunction = query({
-  // Validators for arguments.
-  args: {
-    first: v.number(),
-    second: v.string(),
-  },
+## Architecture
 
-  // Function implementation.
-  handler: async (ctx, args) => {
-    // Read the database as many times as you need here.
-    // See https://docs.convex.dev/database/reading-data.
-    const documents = await ctx.db.query("tablename").collect();
+### Core Concepts
 
-    // Arguments passed from the client are properties of the args object.
-    console.log(args.first, args.second);
+1. **Behaviors** - Actions you track (e.g., "Gym sessions", "Reading hours")
+   - Each has a unit (session, hour, etc.) and score-per-unit
+   - Scoring allows weighting (e.g., 1 gym session = 10 points)
 
-    // Write arbitrary JavaScript here: filter, aggregate, build derived data,
-    // remove non-public properties, or create new objects.
-    return documents;
-  },
-});
-```
+2. **Weekly Targets** - Versioned targets per behavior
+   - Stored with effective date ranges
+   - Preserves historical data (old weeks don't change)
+   - Weekly % = (actual / target) × 100
 
-Using this query function in a React component looks like:
+3. **Logs** - What you actually did
+   - Snapshots score at logging time
+   - Indexed by date/week/month for fast queries
 
-```ts
-const data = useQuery(api.myFunctions.myQueryFunction, {
-  first: 10,
-  second: "hello",
-});
-```
+4. **Outcomes** - Monthly metrics you care about (weight, revenue, etc.)
+   - Track directionality (up = good or down = good)
 
-A mutation function looks like:
+5. **Links** - Many-to-many between behaviors ↔ outcomes
+   - Optional weight for importance
 
-```ts
-// convex/myFunctions.ts
-import { mutation } from "./_generated/server";
-import { v } from "convex/values";
+### Weekly % Calculation
 
-export const myMutationFunction = mutation({
-  // Validators for arguments.
-  args: {
-    first: v.string(),
-    second: v.string(),
-  },
-
-  // Function implementation.
-  handler: async (ctx, args) => {
-    // Insert or modify documents in the database here.
-    // Mutations can also read from the database like queries.
-    // See https://docs.convex.dev/database/writing-data.
-    const message = { body: args.first, author: args.second };
-    const id = await ctx.db.insert("messages", message);
-
-    // Optionally, return a value from your mutation.
-    return await ctx.db.get("messages", id);
-  },
-});
-```
-
-Using this mutation function in a React component looks like:
-
-```ts
-const mutation = useMutation(api.myFunctions.myMutationFunction);
-function handleButtonPress() {
-  // fire and forget, the most common way to use mutations
-  mutation({ first: "Hello!", second: "me" });
-  // OR
-  // use the result once the mutation has completed
-  mutation({ first: "Hello!", second: "me" }).then((result) =>
-    console.log(result),
-  );
-}
-```
+For a given week:
+- **Include** only behaviors with an active target that week
+- **Exclude** behaviors without targets from % calculation
+- **Points-based overall %**: `(sum of actual points) / (sum of target points) × 100`
 
 Use the Convex CLI to push your functions to a deployment. See everything
 the Convex CLI can do by running `npx convex -h` in your project root

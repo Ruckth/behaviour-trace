@@ -14,7 +14,6 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedLogRouteImport } from './routes/_authenticated/log'
 import { Route as AuthenticatedBehaviorsRouteImport } from './routes/_authenticated/behaviors'
-import { Route as AuthenticatedAuthenticatedRouteImport } from './routes/_authenticated/authenticated'
 
 const CallbackRoute = CallbackRouteImport.update({
   id: '/callback',
@@ -40,24 +39,16 @@ const AuthenticatedBehaviorsRoute = AuthenticatedBehaviorsRouteImport.update({
   path: '/behaviors',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedAuthenticatedRoute =
-  AuthenticatedAuthenticatedRouteImport.update({
-    id: '/authenticated',
-    path: '/authenticated',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/callback': typeof CallbackRoute
-  '/authenticated': typeof AuthenticatedAuthenticatedRoute
   '/behaviors': typeof AuthenticatedBehaviorsRoute
   '/log': typeof AuthenticatedLogRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/callback': typeof CallbackRoute
-  '/authenticated': typeof AuthenticatedAuthenticatedRoute
   '/behaviors': typeof AuthenticatedBehaviorsRoute
   '/log': typeof AuthenticatedLogRoute
 }
@@ -66,21 +57,19 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/callback': typeof CallbackRoute
-  '/_authenticated/authenticated': typeof AuthenticatedAuthenticatedRoute
   '/_authenticated/behaviors': typeof AuthenticatedBehaviorsRoute
   '/_authenticated/log': typeof AuthenticatedLogRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/callback' | '/authenticated' | '/behaviors' | '/log'
+  fullPaths: '/' | '/callback' | '/behaviors' | '/log'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/callback' | '/authenticated' | '/behaviors' | '/log'
+  to: '/' | '/callback' | '/behaviors' | '/log'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/callback'
-    | '/_authenticated/authenticated'
     | '/_authenticated/behaviors'
     | '/_authenticated/log'
   fileRoutesById: FileRoutesById
@@ -128,24 +117,15 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBehaviorsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/authenticated': {
-      id: '/_authenticated/authenticated'
-      path: '/authenticated'
-      fullPath: '/authenticated'
-      preLoaderRoute: typeof AuthenticatedAuthenticatedRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
   }
 }
 
 interface AuthenticatedRouteChildren {
-  AuthenticatedAuthenticatedRoute: typeof AuthenticatedAuthenticatedRoute
   AuthenticatedBehaviorsRoute: typeof AuthenticatedBehaviorsRoute
   AuthenticatedLogRoute: typeof AuthenticatedLogRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
-  AuthenticatedAuthenticatedRoute: AuthenticatedAuthenticatedRoute,
   AuthenticatedBehaviorsRoute: AuthenticatedBehaviorsRoute,
   AuthenticatedLogRoute: AuthenticatedLogRoute,
 }

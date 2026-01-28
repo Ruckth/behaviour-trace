@@ -340,11 +340,12 @@ export const getStatsForDateRange = query({
     const startWeek = getWeekKeyFromDateKey(args.startDate);
     const endWeek = getWeekKeyFromDateKey(args.endDate);
 
-    // Count approximate weeks in range
+    // Count days in range and calculate proportion of week
     const startMs = new Date(args.startDate).getTime();
     const endMs = new Date(args.endDate).getTime();
     const daysInRange = Math.ceil((endMs - startMs) / (24 * 60 * 60 * 1000)) + 1;
-    const weeksInRange = Math.max(1, daysInRange / 7);
+    // Prorate weekly target: selectedDays / 7
+    const weeksInRange = daysInRange / 7;
 
     // Helper to find active target for a behavior
     const getActiveTarget = (behaviorId: string) => {

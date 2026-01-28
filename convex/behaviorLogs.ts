@@ -336,10 +336,6 @@ export const getStatsForDateRange = query({
       .withIndex("by_userId_behaviorId", (q) => q.eq("userId", user._id))
       .collect();
 
-    // Calculate weeks in range for target calculation
-    const startWeek = getWeekKeyFromDateKey(args.startDate);
-    const endWeek = getWeekKeyFromDateKey(args.endDate);
-
     // Count days in range and calculate proportion of week
     const startMs = new Date(args.startDate).getTime();
     const endMs = new Date(args.endDate).getTime();
@@ -347,12 +343,16 @@ export const getStatsForDateRange = query({
     // Prorate weekly target: selectedDays / 7
     const weeksInRange = daysInRange / 7;
 
+    // Use current week for target lookup (compare against current goals)
+    const today = new Date();
+    const currentWeek = getWeekKeyFromDateKey(today.toISOString().split("T")[0]);
+
     // Helper to find active target for a behavior
     const getActiveTarget = (behaviorId: string) => {
       const behaviorTargets = allTargets.filter((t) => t.behaviorId === behaviorId);
-      // Find target effective for the start of the range
+      // Find target effective for current week (not historical)
       const validTargets = behaviorTargets.filter((t) =>
-        isWeekInRange(startWeek, t.effectiveFromWeekKey, t.effectiveToWeekKey ?? undefined)
+        isWeekInRange(currentWeek, t.effectiveFromWeekKey, t.effectiveToWeekKey ?? undefined)
       );
       if (validTargets.length === 0) return null;
       return validTargets[validTargets.length - 1];

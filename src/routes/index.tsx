@@ -1,21 +1,45 @@
-import { Link, createFileRoute, useRouterState } from '@tanstack/react-router';
+import { Link, createFileRoute, useRouterState, useNavigate } from '@tanstack/react-router';
 import { Authenticated, Unauthenticated } from 'convex/react';
 import { useAuth } from '@workos/authkit-tanstack-react-start/client';
 import { getAuth, getSignInUrl, getSignUpUrl } from '@workos/authkit-tanstack-react-start';
 import { convexQuery } from '@convex-dev/react-query';
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../convex/_generated/api';
-import { useState, Suspense } from 'react';
+import { useState, Suspense, useMemo } from 'react';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { ChartContainer } from '@/components/ui/chart';
-import { RadialBarChart, RadialBar, PolarAngleAxis } from 'recharts';
-import { format, startOfWeek, endOfWeek, subWeeks } from 'date-fns';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { RadialBarChart, RadialBar } from 'recharts';
+import { format, startOfWeek, endOfWeek, subWeeks, parseISO, isValid } from 'date-fns';
 import type { User } from '@workos/authkit-tanstack-react-start';
+
+type SearchParams = {
+  progressFrom?: string;
+  progressTo?: string;
+  compareFrom?: string;
+  compareTo?: string;
+};
+
+function parseDate(dateStr: string | undefined): Date | undefined {
+  if (!dateStr) return undefined;
+  try {
+    const date = parseISO(dateStr);
+    return isValid(date) ? date : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export const Route = createFileRoute('/')({
   component: Home,
+  validateSearch: (search: Record<string, unknown>): SearchParams => ({
+    progressFrom: typeof search.progressFrom === 'string' ? search.progressFrom : undefined,
+    progressTo: typeof search.progressTo === 'string' ? search.progressTo : undefined,
+    compareFrom: typeof search.compareFrom === 'string' ? search.compareFrom : undefined,
+    compareTo: typeof search.compareTo === 'string' ? search.compareTo : undefined,
+  }),
   loader: async ({ context }) => {
     const { user } = await getAuth();
     const signInUrl = await getSignInUrl();
@@ -55,15 +79,25 @@ function Home() {
 
 function HomeContent({ user, signInUrl, signUpUrl }: { user: User | null; signInUrl: string; signUpUrl: string }) {
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm border-b">
-        <div className="max-w-xl mx-auto px-4 h-14 flex items-center justify-between">
-          <span className="font-semibold text-lg">BehaviorTrace</span>
-          {user && <UserMenu user={user} />}
+    <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
+      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border/50">
+        <div className="max-w-6xl mx-auto px-4 lg:px-8 h-14 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
+              <svg className="w-4 h-4 text-primary-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+            </div>
+            <span className="font-semibold text-lg tracking-tight">BehaviorTrace</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            {user && <UserMenu user={user} />}
+          </div>
         </div>
       </header>
 
-      <main className="max-w-xl mx-auto px-4">
+      <main className="max-w-6xl mx-auto px-4 lg:px-8">
         <Authenticated>
           <AuthenticatedHome />
         </Authenticated>
@@ -78,17 +112,24 @@ function HomeContent({ user, signInUrl, signUpUrl }: { user: User | null; signIn
 function SignInForm({ signInUrl, signUpUrl }: { signInUrl: string; signUpUrl: string }) {
   return (
     <div className="py-20 flex flex-col items-center">
-      <h1 className="text-3xl font-bold mb-2">BehaviorTrace</h1>
-      <p className="text-muted mb-10">Track behaviors. See results.</p>
+      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center mb-6 shadow-lg">
+        <svg className="w-8 h-8 text-primary-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+      </div>
+      <h1 className="text-3xl font-bold mb-2 tracking-tight">BehaviorTrace</h1>
+      <p className="text-muted-foreground mb-10 text-center max-w-xs">
+        Track your daily behaviors, measure outcomes, and see how your habits shape results.
+      </p>
 
       <div className="w-full max-w-xs space-y-3">
         <a href={signInUrl} className="block">
-          <button className="w-full h-11 bg-foreground text-background rounded-full font-medium hover:opacity-90 transition-opacity">
+          <button className="w-full h-12 bg-primary text-primary-foreground rounded-xl font-medium hover:opacity-90 transition-all shadow-sm hover:shadow-md">
             Sign in
           </button>
         </a>
         <a href={signUpUrl} className="block">
-          <button className="w-full h-11 border rounded-full font-medium hover:bg-foreground/5 transition-colors">
+          <button className="w-full h-12 border border-border rounded-xl font-medium hover:bg-accent/50 transition-all">
             Create account
           </button>
         </a>
@@ -99,31 +140,50 @@ function SignInForm({ signInUrl, signUpUrl }: { signInUrl: string; signUpUrl: st
 
 function AuthenticatedHome() {
   return (
-    <div className="py-6">
-      {/* Navigation */}
-      <nav className="space-y-1 mb-6">
-        <NavLink to="/log" label="Log" description="Track your daily behaviors" />
-        <NavLink to="/behaviors" label="Behaviors" description="Manage what you track" />
+    <div className="py-6 lg:py-10 space-y-6 lg:space-y-8">
+      {/* Navigation - horizontal on desktop */}
+      <nav className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <NavLink
+          to="/log"
+          label="Log"
+          description="Track your daily behaviors"
+          icon={
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+          }
+        />
+        <NavLink
+          to="/behaviors"
+          label="Behaviors"
+          description="Manage what you track"
+          icon={
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z" />
+            </svg>
+          }
+        />
       </nav>
 
-      {/* Progress Section */}
-      <Suspense fallback={<ProgressSkeleton />}>
-        <ProgressSection />
-      </Suspense>
+      {/* Progress sections - side by side on desktop */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Suspense fallback={<ProgressSkeleton />}>
+          <ProgressSection />
+        </Suspense>
 
-      {/* Comparison Section */}
-      <Suspense fallback={<ProgressSkeleton />}>
-        <ComparisonSection />
-      </Suspense>
+        <Suspense fallback={<ProgressSkeleton />}>
+          <ComparisonSection />
+        </Suspense>
+      </div>
     </div>
   );
 }
 
 function ProgressSkeleton() {
   return (
-    <div className="border-t pt-6">
-      <div className="h-4 w-24 bg-muted rounded mb-4" />
-      <div className="h-64 bg-muted/50 rounded-lg animate-pulse" />
+    <div className="bg-card border border-border/50 rounded-xl p-5">
+      <div className="h-4 w-24 bg-muted/50 rounded mb-4 animate-pulse" />
+      <div className="h-64 bg-muted/30 rounded-lg animate-pulse" />
     </div>
   );
 }
@@ -228,14 +288,32 @@ function DateRangePicker({
 }
 
 function ProgressSection() {
-  // Default to current week (Monday to Sunday)
-  const [dateRange, setDateRange] = useState<DateRange>(() => {
+  const search = Route.useSearch();
+  const navigate = useNavigate();
+
+  // Compute date range from URL params with fallback to current week
+  const dateRange = useMemo<DateRange>(() => {
     const today = new Date();
-    return {
-      from: startOfWeek(today, { weekStartsOn: 1 }),
-      to: endOfWeek(today, { weekStartsOn: 1 }),
-    };
-  });
+    const defaultFrom = startOfWeek(today, { weekStartsOn: 1 });
+    const defaultTo = endOfWeek(today, { weekStartsOn: 1 });
+
+    const from = parseDate(search.progressFrom) ?? defaultFrom;
+    const to = parseDate(search.progressTo) ?? defaultTo;
+
+    return { from, to };
+  }, [search.progressFrom, search.progressTo]);
+
+  const handleDateRangeChange = (range: DateRange) => {
+    navigate({
+      to: '/',
+      search: (prev) => ({
+        ...prev,
+        progressFrom: format(range.from, 'yyyy-MM-dd'),
+        progressTo: format(range.to, 'yyyy-MM-dd'),
+      }),
+      replace: true,
+    });
+  };
 
   const { data: stats } = useSuspenseQuery(
     convexQuery(api.behaviorLogs.getStatsForDateRange, {
@@ -255,18 +333,18 @@ function ProgressSection() {
   const overallPercentage = overallTargetTotal > 0 ? Math.round((overallTotal / overallTargetTotal) * 100) : 0;
 
   return (
-    <div className="border-t pt-6">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm text-muted-foreground">Progress</h2>
-        <DateRangePicker dateRange={dateRange} onDateRangeChange={setDateRange} />
+    <div className="bg-card border border-border/50 rounded-xl p-5">
+      <div className="flex items-center justify-between mb-5">
+        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Progress</h2>
+        <DateRangePicker dateRange={dateRange} onDateRangeChange={handleDateRangeChange} />
       </div>
 
       {/* Total Points */}
-      <div className="text-center mb-6">
-        <div className="text-3xl font-bold">
+      <div className="text-center mb-6 py-4">
+        <div className="text-4xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
           {overallTargetTotal > 0 ? `${overallPercentage}%` : overallTotal}
         </div>
-        <div className="text-sm text-muted-foreground">
+        <div className="text-sm text-muted-foreground mt-1">
           {overallTargetTotal > 0
             ? `${overallTotal} / ${overallTargetTotal} pts`
             : 'total points'}
@@ -274,34 +352,31 @@ function ProgressSection() {
       </div>
 
       {/* Circular Progress Charts */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-4">
         {behaviors.map((behavior, index) => {
           const hasTarget = behavior.targetPoints > 0;
           const percentage = hasTarget
             ? Math.round((behavior.totalPoints / behavior.targetPoints) * 100)
             : 0;
-          const displayPercentage = Math.min(percentage, 100);
+          // Show full circle if has activity but no target, otherwise show percentage
+          const displayPercentage = hasTarget ? Math.min(percentage, 100) : (behavior.totalPoints > 0 ? 100 : 0);
           const color = COLORS[index % COLORS.length];
 
-          const chartData = [{ value: displayPercentage, fill: color }];
+          // Calculate end angle based on percentage (90 = top, goes clockwise)
+          const endAngle = 90 - (displayPercentage / 100) * 360;
+          const chartData = [{ value: 100, fill: color }];
           const chartConfig = { value: { label: behavior.name, color } };
 
           return (
-            <div key={behavior._id} className="flex flex-col items-center">
-              <ChartContainer config={chartConfig} className="h-20 w-20">
+            <div key={behavior._id} className="flex flex-col items-center p-3 rounded-lg hover:bg-muted/30 transition-colors">
+              <ChartContainer config={chartConfig} className="h-20 w-20 lg:h-24 lg:w-24">
                 <RadialBarChart
                   data={chartData}
                   startAngle={90}
-                  endAngle={-270}
+                  endAngle={endAngle}
                   innerRadius="70%"
                   outerRadius="100%"
                 >
-                  <PolarAngleAxis
-                    type="number"
-                    domain={[0, 100]}
-                    angleAxisId={0}
-                    tick={false}
-                  />
                   <RadialBar
                     dataKey="value"
                     background={{ fill: 'hsl(var(--muted))' }}
@@ -309,8 +384,8 @@ function ProgressSection() {
                   />
                 </RadialBarChart>
               </ChartContainer>
-              <div className="text-center mt-1">
-                <div className="text-sm font-medium">{behavior.name}</div>
+              <div className="text-center mt-2">
+                <div className="text-sm font-medium truncate max-w-[100px] lg:max-w-[120px]">{behavior.name}</div>
                 <div className="text-xs text-muted-foreground">
                   {hasTarget ? `${percentage}%` : `${behavior.totalPoints} pts`}
                 </div>
@@ -324,14 +399,32 @@ function ProgressSection() {
 }
 
 function ComparisonSection() {
-  // Default to last week (Monday to Sunday)
-  const [dateRange, setDateRange] = useState<DateRange>(() => {
+  const search = Route.useSearch();
+  const navigate = useNavigate();
+
+  // Compute date range from URL params with fallback to last week
+  const dateRange = useMemo<DateRange>(() => {
     const lastWeekDate = subWeeks(new Date(), 1);
-    return {
-      from: startOfWeek(lastWeekDate, { weekStartsOn: 1 }),
-      to: endOfWeek(lastWeekDate, { weekStartsOn: 1 }),
-    };
-  });
+    const defaultFrom = startOfWeek(lastWeekDate, { weekStartsOn: 1 });
+    const defaultTo = endOfWeek(lastWeekDate, { weekStartsOn: 1 });
+
+    const from = parseDate(search.compareFrom) ?? defaultFrom;
+    const to = parseDate(search.compareTo) ?? defaultTo;
+
+    return { from, to };
+  }, [search.compareFrom, search.compareTo]);
+
+  const handleDateRangeChange = (range: DateRange) => {
+    navigate({
+      to: '/',
+      search: (prev) => ({
+        ...prev,
+        compareFrom: format(range.from, 'yyyy-MM-dd'),
+        compareTo: format(range.to, 'yyyy-MM-dd'),
+      }),
+      replace: true,
+    });
+  };
 
   const { data: stats } = useSuspenseQuery(
     convexQuery(api.behaviorLogs.getStatsForDateRange, {
@@ -351,18 +444,18 @@ function ComparisonSection() {
   const overallPercentage = overallTargetTotal > 0 ? Math.round((overallTotal / overallTargetTotal) * 100) : 0;
 
   return (
-    <div className="border-t pt-6 mt-6">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm text-muted-foreground">Compare</h2>
-        <DateRangePicker dateRange={dateRange} onDateRangeChange={setDateRange} />
+    <div className="bg-card border border-border/50 rounded-xl p-5">
+      <div className="flex items-center justify-between mb-5">
+        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Compare</h2>
+        <DateRangePicker dateRange={dateRange} onDateRangeChange={handleDateRangeChange} />
       </div>
 
       {/* Total Points */}
-      <div className="text-center mb-6">
-        <div className="text-3xl font-bold">
+      <div className="text-center mb-6 py-4">
+        <div className="text-4xl font-bold tracking-tight">
           {overallTargetTotal > 0 ? `${overallPercentage}%` : overallTotal}
         </div>
-        <div className="text-sm text-muted-foreground">
+        <div className="text-sm text-muted-foreground mt-1">
           {overallTargetTotal > 0
             ? `${overallTotal} / ${overallTargetTotal} pts`
             : 'total points'}
@@ -370,34 +463,31 @@ function ComparisonSection() {
       </div>
 
       {/* Circular Progress Charts */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 gap-4">
         {behaviors.map((behavior, index) => {
           const hasTarget = behavior.targetPoints > 0;
           const percentage = hasTarget
             ? Math.round((behavior.totalPoints / behavior.targetPoints) * 100)
             : 0;
-          const displayPercentage = Math.min(percentage, 100);
+          // Show full circle if has activity but no target, otherwise show percentage
+          const displayPercentage = hasTarget ? Math.min(percentage, 100) : (behavior.totalPoints > 0 ? 100 : 0);
           const color = COLORS[index % COLORS.length];
 
-          const chartData = [{ value: displayPercentage, fill: color }];
+          // Calculate end angle based on percentage (90 = top, goes clockwise)
+          const endAngle = 90 - (displayPercentage / 100) * 360;
+          const chartData = [{ value: 100, fill: color }];
           const chartConfig = { value: { label: behavior.name, color } };
 
           return (
-            <div key={behavior._id} className="flex flex-col items-center">
-              <ChartContainer config={chartConfig} className="h-20 w-20">
+            <div key={behavior._id} className="flex flex-col items-center p-3 rounded-lg hover:bg-muted/30 transition-colors">
+              <ChartContainer config={chartConfig} className="h-20 w-20 lg:h-24 lg:w-24">
                 <RadialBarChart
                   data={chartData}
                   startAngle={90}
-                  endAngle={-270}
+                  endAngle={endAngle}
                   innerRadius="70%"
                   outerRadius="100%"
                 >
-                  <PolarAngleAxis
-                    type="number"
-                    domain={[0, 100]}
-                    angleAxisId={0}
-                    tick={false}
-                  />
                   <RadialBar
                     dataKey="value"
                     background={{ fill: 'hsl(var(--muted))' }}
@@ -405,8 +495,8 @@ function ComparisonSection() {
                   />
                 </RadialBarChart>
               </ChartContainer>
-              <div className="text-center mt-1">
-                <div className="text-sm font-medium">{behavior.name}</div>
+              <div className="text-center mt-2">
+                <div className="text-sm font-medium truncate max-w-[100px] lg:max-w-[120px]">{behavior.name}</div>
                 <div className="text-xs text-muted-foreground">
                   {hasTarget ? `${percentage}%` : `${behavior.totalPoints} pts`}
                 </div>
@@ -445,7 +535,7 @@ function Spinner({ className = 'w-5 h-5' }: { className?: string }) {
   );
 }
 
-function NavLink({ to, label, description }: { to: string; label: string; description: string }) {
+function NavLink({ to, label, description, icon }: { to: string; label: string; description: string; icon: React.ReactNode }) {
   const queryClient = useQueryClient();
 
   // Check if we're currently navigating to this specific route
@@ -469,16 +559,19 @@ function NavLink({ to, label, description }: { to: string; label: string; descri
       onMouseEnter={prefetch}
       onFocus={prefetch}
       aria-busy={isNavigating}
-      className="flex items-center justify-between p-4 -mx-4 hover:bg-foreground/5 transition-colors rounded-lg"
+      className="flex items-center gap-4 p-4 bg-card hover:bg-accent/50 border border-border/50 rounded-xl transition-all hover:shadow-sm group"
     >
-      <div>
+      <div className="w-10 h-10 rounded-lg bg-muted/50 flex items-center justify-center text-muted-foreground group-hover:text-foreground transition-colors">
+        {icon}
+      </div>
+      <div className="flex-1 min-w-0">
         <div className="font-medium">{label}</div>
-        <div className="text-sm text-muted">{description}</div>
+        <div className="text-sm text-muted-foreground">{description}</div>
       </div>
       {isNavigating ? (
         <Spinner />
       ) : (
-        <svg className="w-5 h-5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5l7 7-7 7" />
         </svg>
       )}
@@ -490,11 +583,11 @@ function UserMenu({ user }: { user: User }) {
   const { signOut } = useAuth();
 
   return (
-    <div className="flex items-center gap-3">
-      <span className="text-sm text-muted hidden sm:block">{user.email}</span>
+    <div className="flex items-center gap-2">
+      <span className="text-sm text-muted-foreground hidden sm:block max-w-[120px] truncate">{user.email}</span>
       <button
         onClick={() => signOut()}
-        className="text-sm text-muted hover:text-foreground transition-colors"
+        className="text-sm text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded-md hover:bg-muted/50"
       >
         Sign out
       </button>

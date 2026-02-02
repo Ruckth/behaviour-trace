@@ -6,6 +6,7 @@ import { api } from '../../../convex/_generated/api';
 import { useState, Suspense, useCallback } from 'react';
 import type { Id } from '../../../convex/_generated/dataModel';
 import { format, startOfWeek, endOfWeek } from 'date-fns';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 type BehaviorInfo = { _id: Id<'behaviors'>; name: string; unitName: string; scorePerUnit: number };
 
@@ -26,39 +27,39 @@ export const Route = createFileRoute('/_authenticated/behaviors')({
 
 function BehaviorsSkeleton() {
   return (
-    <>
+    <div className="space-y-6">
       {/* New behavior form skeleton */}
-      <div className="pb-6 border-b">
-        <div className="h-4 w-24 bg-muted/50 rounded mb-3 animate-pulse" />
+      <div className="bg-card border border-border/50 rounded-xl p-5">
+        <div className="h-4 w-24 bg-muted/50 rounded mb-4 animate-pulse" />
         <div className="space-y-3">
-          <div className="h-11 bg-muted rounded-lg animate-pulse" />
+          <div className="h-11 bg-muted/30 rounded-lg animate-pulse" />
           <div className="flex gap-3">
-            <div className="flex-1 h-11 bg-muted/50 rounded-lg animate-pulse" />
-            <div className="w-24 h-11 bg-muted/50 rounded-lg animate-pulse" />
+            <div className="flex-1 h-11 bg-muted/30 rounded-lg animate-pulse" />
+            <div className="w-24 h-11 bg-muted/30 rounded-lg animate-pulse" />
           </div>
-          <div className="h-11 bg-muted/50 rounded-lg animate-pulse" />
+          <div className="h-11 bg-muted/30 rounded-lg animate-pulse" />
         </div>
       </div>
 
       {/* Active behaviors skeleton */}
-      <section className="py-6">
-        <div className="h-4 w-20 bg-muted/50 rounded mb-3 animate-pulse" />
-        <div className="divide-y">
+      <div className="bg-card border border-border/50 rounded-xl p-5">
+        <div className="h-4 w-20 bg-muted/50 rounded mb-4 animate-pulse" />
+        <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="py-4 flex items-center justify-between">
+            <div key={i} className="p-4 bg-muted/20 rounded-lg flex items-center justify-between">
               <div>
-                <div className="h-5 w-28 bg-muted rounded animate-pulse" />
-                <div className="h-4 w-40 bg-muted/50 rounded mt-1 animate-pulse" />
+                <div className="h-5 w-28 bg-muted/50 rounded animate-pulse" />
+                <div className="h-4 w-40 bg-muted/30 rounded mt-1 animate-pulse" />
               </div>
               <div className="flex items-center gap-1">
-                <div className="h-8 w-12 bg-muted/30 rounded animate-pulse" />
-                <div className="h-8 w-16 bg-muted/30 rounded animate-pulse" />
+                <div className="h-8 w-12 bg-muted/30 rounded-lg animate-pulse" />
+                <div className="h-8 w-16 bg-muted/30 rounded-lg animate-pulse" />
               </div>
             </div>
           ))}
         </div>
-      </section>
-    </>
+      </div>
+    </div>
   );
 }
 
@@ -109,29 +110,32 @@ function BehaviorsPage() {
   }, [queryClient]);
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm border-b">
-        <div className="max-w-xl mx-auto px-4 h-14 flex items-center">
-          <Link
-            to="/"
-            onMouseEnter={prefetchHome}
-            onFocus={prefetchHome}
-            aria-busy={isNavigatingHome}
-            className="mr-6 text-muted hover:text-foreground transition-colors"
-          >
-            {isNavigatingHome ? (
-              <Spinner />
-            ) : (
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 19l-7-7 7-7" />
-              </svg>
-            )}
-          </Link>
-          <span className="font-semibold">Behaviors</span>
+    <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
+      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border/50">
+        <div className="max-w-6xl mx-auto px-4 lg:px-8 h-14 flex items-center justify-between">
+          <div className="flex items-center">
+            <Link
+              to="/"
+              onMouseEnter={prefetchHome}
+              onFocus={prefetchHome}
+              aria-busy={isNavigatingHome}
+              className="mr-4 text-muted-foreground hover:text-foreground transition-colors p-1 rounded-md hover:bg-muted/50"
+            >
+              {isNavigatingHome ? (
+                <Spinner />
+              ) : (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 19l-7-7 7-7" />
+                </svg>
+              )}
+            </Link>
+            <span className="font-semibold tracking-tight">Behaviors</span>
+          </div>
+          <ThemeToggle />
         </div>
       </header>
 
-      <main className="max-w-xl mx-auto px-4 py-6">
+      <main className="max-w-6xl mx-auto px-4 lg:px-8 py-6 lg:py-10">
         <Suspense fallback={<BehaviorsSkeleton />}>
           <BehaviorsContent />
         </Suspense>
@@ -228,145 +232,150 @@ function BehaviorsContent() {
   };
 
   return (
-    <>
-      {/* Add New Behavior */}
-      <form onSubmit={handleCreate} className="pb-6 border-b">
-        <div className="text-sm text-muted mb-3">New behavior</div>
-        <div className="space-y-3">
-          <input
-            type="text"
-            value={newBehavior.name}
-            onChange={(e) => setNewBehavior({ ...newBehavior, name: e.target.value })}
-            placeholder="Name (e.g., Gym)"
-            className="w-full h-11 px-4 border rounded-lg bg-transparent"
-          />
-          <div className="flex gap-3">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+      {/* Add New Behavior - Sidebar on desktop */}
+      <div className="lg:col-span-1">
+        <form onSubmit={handleCreate} className="bg-card border border-border/50 rounded-xl p-5 lg:sticky lg:top-20">
+          <div className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-4">New behavior</div>
+          <div className="space-y-3">
             <input
               type="text"
-              value={newBehavior.unitName}
-              onChange={(e) => setNewBehavior({ ...newBehavior, unitName: e.target.value })}
-              placeholder="Unit (e.g., session)"
-              className="flex-1 h-11 px-4 border rounded-lg bg-transparent"
+              value={newBehavior.name}
+              onChange={(e) => setNewBehavior({ ...newBehavior, name: e.target.value })}
+              placeholder="Name (e.g., Gym)"
+              className="w-full h-11 px-4 border border-border rounded-lg bg-transparent"
             />
+            <div className="flex gap-3">
+              <input
+                type="text"
+                value={newBehavior.unitName}
+                onChange={(e) => setNewBehavior({ ...newBehavior, unitName: e.target.value })}
+                placeholder="Unit (e.g., session)"
+                className="flex-1 h-11 px-4 border border-border rounded-lg bg-transparent"
+              />
+              <input
+                type="number"
+                value={newBehavior.scorePerUnit}
+                onChange={(e) => setNewBehavior({ ...newBehavior, scorePerUnit: e.target.value })}
+                placeholder="Points"
+                className="w-24 h-11 px-4 border border-border rounded-lg bg-transparent"
+              />
+            </div>
             <input
               type="number"
-              value={newBehavior.scorePerUnit}
-              onChange={(e) => setNewBehavior({ ...newBehavior, scorePerUnit: e.target.value })}
-              placeholder="Points"
-              className="w-24 h-11 px-4 border rounded-lg bg-transparent"
+              value={newBehavior.weeklyTarget}
+              onChange={(e) => setNewBehavior({ ...newBehavior, weeklyTarget: e.target.value })}
+              placeholder="Weekly target (e.g., 3 sessions/week)"
+              className="w-full h-11 px-4 border border-border rounded-lg bg-transparent"
             />
+            <button
+              type="submit"
+              disabled={!newBehavior.name || !newBehavior.unitName || !newBehavior.scorePerUnit}
+              className="w-full h-11 px-6 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-40"
+            >
+              Add behavior
+            </button>
           </div>
-          <input
-            type="number"
-            value={newBehavior.weeklyTarget}
-            onChange={(e) => setNewBehavior({ ...newBehavior, weeklyTarget: e.target.value })}
-            placeholder="Weekly target (e.g., 3 sessions/week)"
-            className="w-full h-11 px-4 border rounded-lg bg-transparent"
-          />
-          <button
-            type="submit"
-            disabled={!newBehavior.name || !newBehavior.unitName || !newBehavior.scorePerUnit}
-            className="h-10 px-5 bg-foreground text-background rounded-full text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-40"
-          >
-            Add
-          </button>
-        </div>
-      </form>
+        </form>
+      </div>
 
-      {/* Active Behaviors */}
-      <section className="py-6">
-        <div className="text-sm text-muted mb-3">
-          Active {activeBehaviors.length > 0 && `(${activeBehaviors.length})`}
-        </div>
-        {activeBehaviors.length === 0 ? (
-          <p className="text-muted py-4">No behaviors yet</p>
-        ) : (
-          <div className="divide-y">
-            {activeBehaviors.map((behavior) => (
-              <div key={behavior._id} className="py-4">
-                {editingId === behavior._id ? (
-                  <div className="space-y-3">
-                    <input
-                      type="text"
-                      value={editForm.name}
-                      onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                      className="w-full h-10 px-3 border rounded-lg bg-transparent text-sm"
-                    />
-                    <div className="flex gap-2">
+      {/* Behaviors List - Main content on desktop */}
+      <div className="lg:col-span-2 space-y-6">
+        {/* Active Behaviors */}
+        <section className="bg-card border border-border/50 rounded-xl p-5">
+          <div className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-4">
+            Active {activeBehaviors.length > 0 && `(${activeBehaviors.length})`}
+          </div>
+          {activeBehaviors.length === 0 ? (
+            <p className="text-muted-foreground py-4">No behaviors yet</p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {activeBehaviors.map((behavior) => (
+                <div key={behavior._id} className="p-4 bg-muted/30 rounded-lg">
+                  {editingId === behavior._id ? (
+                    <div className="space-y-3">
                       <input
                         type="text"
-                        value={editForm.unitName}
-                        onChange={(e) => setEditForm({ ...editForm, unitName: e.target.value })}
-                        className="flex-1 h-10 px-3 border rounded-lg bg-transparent text-sm"
+                        value={editForm.name}
+                        onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                        className="w-full h-10 px-3 border border-border rounded-lg bg-transparent text-sm"
                       />
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={editForm.unitName}
+                          onChange={(e) => setEditForm({ ...editForm, unitName: e.target.value })}
+                          className="flex-1 h-10 px-3 border border-border rounded-lg bg-transparent text-sm"
+                        />
+                        <input
+                          type="number"
+                          value={editForm.scorePerUnit}
+                          onChange={(e) => setEditForm({ ...editForm, scorePerUnit: e.target.value })}
+                          className="w-20 h-10 px-3 border border-border rounded-lg bg-transparent text-sm"
+                        />
+                      </div>
                       <input
                         type="number"
-                        value={editForm.scorePerUnit}
-                        onChange={(e) => setEditForm({ ...editForm, scorePerUnit: e.target.value })}
-                        className="w-20 h-10 px-3 border rounded-lg bg-transparent text-sm"
+                        value={editForm.weeklyTarget}
+                        onChange={(e) => setEditForm({ ...editForm, weeklyTarget: e.target.value })}
+                        placeholder="Weekly target"
+                        className="w-full h-10 px-3 border border-border rounded-lg bg-transparent text-sm"
                       />
+                      <div className="flex gap-2">
+                        <button
+                          onClick={saveEdit}
+                          className="h-9 px-4 bg-primary text-primary-foreground rounded-lg text-sm font-medium"
+                        >
+                          Save
+                        </button>
+                        <button
+                          onClick={cancelEdit}
+                          className="h-9 px-4 text-muted-foreground hover:text-foreground text-sm rounded-lg hover:bg-muted/50 transition-colors"
+                        >
+                          Cancel
+                        </button>
+                      </div>
                     </div>
-                    <input
-                      type="number"
-                      value={editForm.weeklyTarget}
-                      onChange={(e) => setEditForm({ ...editForm, weeklyTarget: e.target.value })}
-                      placeholder="Weekly target"
-                      className="w-full h-10 px-3 border rounded-lg bg-transparent text-sm"
+                  ) : (
+                    <BehaviorCard
+                      behavior={behavior}
+                      weekKey={currentWeekKey}
+                      onEdit={startEdit}
+                      onArchive={handleArchive}
                     />
-                    <div className="flex gap-2">
-                      <button
-                        onClick={saveEdit}
-                        className="h-8 px-4 bg-foreground text-background rounded-full text-sm font-medium"
-                      >
-                        Save
-                      </button>
-                      <button
-                        onClick={cancelEdit}
-                        className="h-8 px-4 text-muted hover:text-foreground text-sm"
-                      >
-                        Cancel
-                      </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Archived Behaviors */}
+        {archivedBehaviors.length > 0 && (
+          <section className="bg-card border border-border/50 rounded-xl p-5">
+            <div className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-4">Archived ({archivedBehaviors.length})</div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {archivedBehaviors.map((behavior) => (
+                <div key={behavior._id} className="p-4 bg-muted/20 rounded-lg flex items-center justify-between opacity-70">
+                  <div>
+                    <div className="font-medium">{behavior.name}</div>
+                    <div className="text-sm text-muted-foreground">
+                      {behavior.scorePerUnit} pts / {behavior.unitName}
                     </div>
                   </div>
-                ) : (
-                  <BehaviorCard
-                    behavior={behavior}
-                    weekKey={currentWeekKey}
-                    onEdit={startEdit}
-                    onArchive={handleArchive}
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Archived Behaviors */}
-      {archivedBehaviors.length > 0 && (
-        <section className="py-6 border-t">
-          <div className="text-sm text-muted mb-3">Archived ({archivedBehaviors.length})</div>
-          <div className="divide-y">
-            {archivedBehaviors.map((behavior) => (
-              <div key={behavior._id} className="py-4 flex items-center justify-between opacity-60">
-                <div>
-                  <div className="font-medium">{behavior.name}</div>
-                  <div className="text-sm text-muted">
-                    {behavior.scorePerUnit} pts / {behavior.unitName}
-                  </div>
+                  <button
+                    onClick={() => handleRestore(behavior._id)}
+                    className="h-8 px-3 text-sm text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-muted/50"
+                  >
+                    Restore
+                  </button>
                 </div>
-                <button
-                  onClick={() => handleRestore(behavior._id)}
-                  className="h-8 px-3 text-sm text-muted hover:text-foreground transition-colors"
-                >
-                  Restore
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-    </>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -393,7 +402,7 @@ function BehaviorCard({
     <div className="flex items-center justify-between">
       <div>
         <div className="font-medium">{behavior.name}</div>
-        <div className="text-sm text-muted">
+        <div className="text-sm text-muted-foreground">
           {behavior.scorePerUnit} pts / {behavior.unitName}
           {target && ` · ${target.targetAmount}/week`}
         </div>
@@ -401,13 +410,13 @@ function BehaviorCard({
       <div className="flex items-center gap-1">
         <button
           onClick={() => onEdit(behavior, target?.targetAmount)}
-          className="h-8 px-3 text-sm text-muted hover:text-foreground transition-colors"
+          className="h-8 px-3 text-sm text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-muted/50"
         >
           Edit
         </button>
         <button
           onClick={() => onArchive(behavior._id)}
-          className="h-8 px-3 text-sm text-muted hover:text-red-500 transition-colors"
+          className="h-8 px-3 text-sm text-muted-foreground hover:text-destructive transition-colors rounded-lg hover:bg-destructive/10"
         >
           Archive
         </button>
